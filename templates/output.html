@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}输出端口 — 出口管制与企业绩效加成率{% endblock %}
+{% block content %}
+
+{% set figure_labels = {
+  "fig1_markup_trend.png": "加成率年度趋势",
+  "fig2_markup_distribution.png": "加成率分布",
+  "fig3_parallel_trend.png": "平行趋势检验",
+  "fig4_corr_heatmap.png": "变量相关系数热力图",
+  "fig5_placebo_test.png": "安慰剂检验分布",
+} %}
+
+{% set table_labels = {
+  "table1_summary_stats.csv": "描述性统计",
+  "table2_group_means.csv": "分组均值差异",
+  "table3_did_results.csv": "DID 回归结果",
+} %}
+
+<h4 class="mb-3">📊 输出端口</h4>
+
+<ul class="nav nav-tabs mb-3" id="outputTab" role="tablist">
+  <li class="nav-item"><button class="nav-link active" id="tables-tab" data-bs-toggle="tab" data-bs-target="#tables">结果表格</button></li>
+  <li class="nav-item"><button class="nav-link" id="figures-tab" data-bs-toggle="tab" data-bs-target="#figures">图表可视化</button></li>
+</ul>
+
+<div class="tab-content" id="outputTabContent">
+
+<div class="tab-pane fade show active" id="tables">
+  {% if tables %}
+  <div class="row g-3">
+    {% for t in tables %}
+    <div class="col-md-6">
+      <div class="card"><div class="card-header d-flex justify-content-between align-items-center">
+        <span>{{ table_labels.get(t.name, t.name) }}</span>
+        <a href="/download/tables/{{ t.name }}" class="btn btn-outline-primary btn-sm">⬇ 下载</a>
+      </div>
+      <div class="card-body p-0">
+        <div id="table-{{ loop.index }}" class="p-2" style="max-height:400px;overflow:auto;">
+          <div class="text-center text-muted py-3">加载中...</div>
+        </div>
+      </div>
+      <div class="card-footer text-muted small">{{ t.size }} · {{ t.mtime }} · <code>{{ t.name }}</code></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card"><div class="card-body text-muted">尚无输出表格，请先运行分析步骤。</div></div>
+  {% endif %}
+</div>
+
+<div class="tab-pane fade" id="figures">
+  {% if figures %}
+  <div class="row g-3">
+    {% for f in figures %}
+    <div class="col-md-6">
+      <div class="card fig-card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>{{ figure_labels.get(f.name, f.name) }}</span>
+          <span class="text-muted small">{{ f.name }}</span>
+        </div>
+        <div class="card-body p-2 text-center">
+          <img src="/api/figures/{{ f.name }}" class="img-fluid" style="max-height:360px;cursor:pointer;" onclick="openFig(this.src)" alt="{{ figure_labels.get(f.name, f.name) }}">
+        </div>
+        <div class="card-footer text-muted small">{{ f.size }} · {{ f.mtime }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card"><div class="card-body text-muted">尚无输出图片，请先运行分析步骤。</div></div>
+  {% endif %}
+</div>
+
+</div>
+
+<!-- 图片查看模态框 -->
+<div class="modal fade" id="figModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content bg-dark border-0">
+      <div class="modal-header border-0 pb-0">
+        <span class="text-white small" id="figModalLabel"></span>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center p-3">
+        <img id="figModalImg" src="" class="img-fluid" style="max-height:80vh;">
+      </div>
+      <div class="modal-footer border-0 pt-0 justify-content-center">
+        <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">✕ 关闭</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function openFig(src) {
+  document.getElementById('figModalImg').src = src;
+  document.getElementById('figModalLabel').textContent = src.split('/').pop();
+  new bootstrap.Modal(document.getElementById('figModal')).show();
+}
+
+{% if tables %}
+{% for t in tables %}
+fetch('/api/tables/{{ t.name }}').then(r=>r.json()).then(d=>{
+  const el = document.getElementById('table-{{ loop.index }}');
+  if (d.error) { el.innerHTML = '<div class="text-danger">'+d.error+'</div>'; return; }
+  let html = '<table class="table table-sm table-striped mb-0"><thead class="table-light"><tr>';
+  d.columns.forEach(c => html += '<th>'+c+'</th>');
+  html += '</tr></thead><tbody>';
+  d.data.slice(0,20).forEach(r => {
+    html += '<tr>';
+    d.columns.forEach(c => html += '<td>'+(typeof r[c] === 'number' ? r[c].toFixed(4) : r[c])+'</td>');
+    html += '</tr>';
+  });
+  if (d.data.length > 20) html += '<tr><td colspan="'+d.columns.length+'" class="text-muted small">... 共 '+d.data.length+' 行</td></tr>';
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}).catch(() => document.getElementById('table-{{ loop.index }}').innerHTML = '<div class="text-danger">加载失败</div>');
+{% endfor %}
+{% endif %}
+</script>
+
+{% endblock %}

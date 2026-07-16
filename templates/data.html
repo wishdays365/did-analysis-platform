@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}数据输入端口 — 出口管制与企业绩效加成率{% endblock %}
+{% block content %}
+
+<h4 class="mb-3">📥 数据输入端口</h4>
+
+<ul class="nav nav-tabs mb-3" id="dataTab" role="tablist">
+  <li class="nav-item"><button class="nav-link active" id="preview-tab" data-bs-toggle="tab" data-bs-target="#preview">数据预览</button></li>
+  <li class="nav-item"><button class="nav-link" id="schema-tab" data-bs-toggle="tab" data-bs-target="#schema">数据结构</button></li>
+  <li class="nav-item"><button class="nav-link" id="upload-tab" data-bs-toggle="tab" data-bs-target="#upload">上传数据</button></li>
+  <li class="nav-item"><button class="nav-link" id="generate-tab" data-bs-toggle="tab" data-bs-target="#generate">生成数据</button></li>
+</ul>
+
+<div class="tab-content" id="dataTabContent">
+
+<div class="tab-pane fade show active" id="preview">
+  <div class="card"><div class="card-header">📄 数据预览（前 50 行）</div>
+    <div class="card-body p-0 overflow-auto" style="max-height:600px;">
+      {% if preview %}
+        <div class="p-2">{{ preview | safe }}</div>
+      {% else %}
+        <div class="p-4 text-muted">尚无数据，请先运行 Step 1+2 或上传数据文件。</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="tab-pane fade" id="schema">
+  <div class="card"><div class="card-header">📋 数据字典</div>
+    <div class="card-body p-0">
+      {% if schema %}
+      <table class="table table-sm mb-0">
+        <thead class="table-light"><tr><th>变量名</th><th>类型</th><th>唯一值</th><th>缺失值</th><th>样例</th></tr></thead>
+        <tbody>
+          {% for s in schema %}
+          <tr><td><code>{{ s.name }}</code></td><td>{{ s.dtype }}</td><td>{{ s.nunique }}</td><td>{{ s.missing }}</td><td><code>{{ s.sample }}</code></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="p-4 text-muted">尚无数据。</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="tab-pane fade" id="upload">
+  <div class="card"><div class="card-header">⬆️ 上传 CSV 数据</div>
+    <div class="card-body">
+      <p class="text-muted small">上传 CSV 文件到 <code>data/raw/</code>，然后运行 Step 2 清洗。文件须包含以下列：<code>firm_id, year, sector, treated, markup, ln_markup, roa, ln_tfp, rd_intensity, leverage, tobin_q, ln_asset, age</code></p>
+      <form id="uploadForm">
+        <div class="mb-3"><input class="form-control form-control-sm" type="file" name="file" accept=".csv" required></div>
+        <button type="submit" class="btn btn-primary btn-sm">上传</button>
+        <span id="uploadMsg" class="ms-2 small"></span>
+      </form>
+      <hr>
+      <div class="d-flex align-items-center gap-2">
+        <span class="small text-muted">上传后重新加载数据：</span>
+        <button class="btn btn-outline-secondary btn-sm" onclick="reloadData()">重新加载并清洗</button>
+        <span id="reloadMsg" class="small"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tab-pane fade" id="generate">
+  <div class="card"><div class="card-header">🎲 生成模拟数据</div>
+    <div class="card-body">
+      <p class="text-muted small">使用 <code>data_generator.py</code> 生成新的合成面板数据，然后自动运行 Step 2–3 完成清洗与统计。</p>
+      <form id="genForm">
+        <div class="row g-2 mb-2">
+          <div class="col"><label class="form-label small">企业数</label><input class="form-control form-control-sm" name="n_firms" value="{{ config.N_FIRMS }}" type="number" min="100" max="10000"></div>
+          <div class="col"><label class="form-label small">随机种子</label><input class="form-control form-control-sm" name="seed" value="{{ config.RANDOM_SEED }}" type="number"></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">生成</button>
+        <span id="genMsg" class="ms-2 small"></span>
+      </form>
+      <pre id="genLog" class="mt-2" style="display:none;"></pre>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+document.getElementById('uploadForm').onsubmit = async function(e) {
+  e.preventDefault();
+  const fd = new FormData(this);
+  const r = await fetch('/api/upload', {method:'POST', body:fd});
+  const d = await r.json();
+  document.getElementById('uploadMsg').textContent = d.message || d.error;
+};
+
+async function reloadData() {
+  const msg = document.getElementById('reloadMsg');
+  msg.textContent = '加载中...';
+  const r = await fetch('/api/reload-data');
+  const d = await r.json();
+  msg.textContent = d.message;
+}
+
+document.getElementById('genForm').onsubmit = async function(e) {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(this));
+  document.getElementById('genMsg').textContent = '正在生成...';
+  const log = document.getElementById('genLog');
+  log.style.display = 'block';
+  log.textContent = '运行中...';
+  const r = await fetch('/api/generate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+  const d = await r.json();
+  document.getElementById('genMsg').textContent = d.message;
+  log.textContent = d.stdout || d.stderr || '完成';
+};
+</script>
+
+{% endblock %}

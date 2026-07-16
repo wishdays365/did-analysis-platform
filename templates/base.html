@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}出口管制与企业绩效加成率{% endblock %}</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+<style>
+:root { --sidebar-w: 220px; }
+body { font-family: "Microsoft YaHei", "SimHei", -apple-system, sans-serif; background: #f0f2f5; }
+.sidebar { position: fixed; top: 0; left: 0; width: var(--sidebar-w); height: 100vh; background: #001529; color: #fff; padding: 0; z-index: 100; }
+.sidebar .brand { padding: 20px 16px; font-size: 15px; font-weight: 600; border-bottom: 1px solid rgba(255,255,255,.1); line-height: 1.4; }
+.sidebar .nav-link { color: rgba(255,255,255,.65); padding: 10px 20px; font-size: 14px; border-left: 3px solid transparent; transition: all .2s; }
+.sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background: rgba(255,255,255,.08); border-left-color: #1890ff; }
+.sidebar .nav-link i { margin-right: 8px; width: 18px; display: inline-block; text-align: center; }
+.main { margin-left: var(--sidebar-w); padding: 24px; min-height: 100vh; }
+.card { border: none; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 16px; }
+.card-header { background: #fff; border-bottom: 1px solid #f0f0f0; font-weight: 600; font-size: 15px; padding: 14px 20px; }
+.stat-card { text-align: center; padding: 20px; }
+.stat-card .num { font-size: 32px; font-weight: 700; color: #1890ff; }
+.stat-card .label { font-size: 13px; color: #666; margin-top: 4px; }
+.table th { font-weight: 600; color: #555; border-top: none; font-size: 13px; }
+.table td { font-size: 13px; }
+.fig-card { transition: transform .2s; }
+.fig-card:hover { transform: translateY(-2px); }
+pre { background: #f6f8fa; border-radius: 6px; padding: 12px; font-size: 12px; max-height: 300px; overflow: auto; }
+.badge-step { font-size: 12px; padding: 4px 10px; }
+.toast-container { position: fixed; top: 16px; right: 16px; z-index: 9999; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+<div class="brand">📊 出口管制与<br>企业绩效加成率</div>
+<nav class="nav flex-column mt-2">
+  <a class="nav-link {% if active == 'index' %}active{% endif %}" href="/">
+    <i>🏠</i> 总览仪表盘
+  </a>
+  <a class="nav-link {% if active == 'data' %}active{% endif %}" href="/data">
+    <i>📥</i> 数据输入端口
+  </a>
+  <a class="nav-link {% if active == 'output' %}active{% endif %}" href="/output">
+    <i>📊</i> 输出端口
+  </a>
+</nav>
+<div style="position:absolute;bottom:12px;left:16px;font-size:11px;color:rgba(255,255,255,.35);">
+  Opencode Project · v1.0
+</div>
+</div>
+
+<div class="main">
+{% block content %}{% endblock %}
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script>
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer') || (() => { const d = document.createElement('div'); d.id='toastContainer'; d.className='toast-container'; document.body.appendChild(d); return d; })();
+  const t = document.createElement('div');
+  t.className = `toast align-items-center text-bg-${type || 'success'} border-0 show`;
+  t.role = 'alert';
+  t.innerHTML = `<div class="d-flex"><div class="toast-body">${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+</script>
+</body>
+</html>

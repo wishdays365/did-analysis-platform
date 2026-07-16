@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}总览仪表盘 — 出口管制与企业绩效加成率{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="m-0">📋 总览仪表盘</h4>
+  <div>
+    <button class="btn btn-outline-primary btn-sm" onclick="runStep('all')">▶ 运行全流程</button>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card stat-card"><div class="num">{{ stats.firms }}</div><div class="label">企业数</div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="num">{{ stats.rows }}</div><div class="label">观测值（行）</div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="num">{{ stats.years }}</div><div class="label">时间跨度</div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="num">{{ stats.cols }}</div><div class="label">变量数</div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card stat-card"><div class="num" style="color:#cf1322;">{{ stats.treated }}</div><div class="label">处理组（受管制）</div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="num" style="color:#389e0d;">{{ stats.control }}</div><div class="label">对照组</div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="num">{{ stats.tables }}</div><div class="label">输出表格</div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="num">{{ stats.figures }}</div><div class="label">输出图表</div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card"><div class="card-header">⚙️ 当前配置</div>
+      <div class="card-body py-2">
+        <table class="table table-sm mb-0">
+          <tr><td>随机种子</td><td><code>{{ stats.config.RANDOM_SEED }}</code></td></tr>
+          <tr><td>企业数量</td><td><code>{{ stats.config.N_FIRMS }}</code></td></tr>
+          <tr><td>时间范围</td><td><code>{{ stats.config.YEAR_START }}–{{ stats.config.YEAR_END }}</code></td></tr>
+          <tr><td>政策冲击年份</td><td><code>{{ stats.config.TREATMENT_YEAR }}</code></td></tr>
+          <tr><td>处理组行业</td><td><code>{{ stats.config.ENTITY_LIST_SECTORS | join('、') }}</code></td></tr>
+          <tr><td>对照组行业</td><td><code>{{ stats.config.CONTROL_SECTORS | join('、') }}</code></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card"><div class="card-header">▶ 一键运行</div>
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          {% for k, v in {'1':'数据生成','2':'清洗','3':'描述统计','4':'DID','5':'稳健性'}.items() %}
+          <button class="btn btn-outline-secondary btn-sm" onclick="runStep('{{ k }}')">{{ v }}</button>
+          {% endfor %}
+        </div>
+        <div class="mt-2"><button class="btn btn-primary btn-sm" onclick="runStep('all')">▶▶ 运行全部 5 步</button></div>
+        <div id="runOutput" class="mt-2" style="display:none;">
+          <pre id="runLog" style="max-height:200px;"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+async function runStep(step) {
+  const out = document.getElementById('runOutput');
+  const log = document.getElementById('runLog');
+  out.style.display = 'block';
+  log.textContent = `正在运行${step === 'all' ? '全流程' : '步骤 ' + step}...`;
+  try {
+    const r = await fetch(`/api/run/${step}`, {method:'POST'});
+    const d = await r.json();
+    log.textContent = d.results.map(r =>
+      `[${r.success ? 'OK' : 'FAIL'}] Step ${r.step}: ${r.name}\n${r.stdout || ''}${r.stderr ? '\nSTDERR:\n' + r.stderr : ''}`
+    ).join('\n---\n');
+  } catch(e) {
+    log.textContent = '请求失败: ' + e.message;
+  }
+}
+</script>
+
+{% endblock %}
